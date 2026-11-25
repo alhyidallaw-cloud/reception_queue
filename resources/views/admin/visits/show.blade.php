@@ -19,6 +19,9 @@
                 <div class="flex justify-between gap-4 py-2"><dt class="text-ink-faint">{{ __('نتيجة الصفقة') }}</dt><dd><span class="status-pill outcome-{{ $visit->outcome->value }}">{{ $visit->outcome->label() }}</span></dd></div>
             @endif
             <div class="flex justify-between gap-4 py-2"><dt class="text-ink-faint">{{ __('الجهة') }}</dt><dd>{{ $visit->viaLabel() }}</dd></div>
+            @if ($visit->actingLabel())
+                <div class="flex justify-between gap-4 py-2"><dt class="text-ink-faint">{{ __('الصفة') }}</dt><dd>{{ $visit->actingLabel() }}</dd></div>
+            @endif
             @foreach ([
                 [__('طريقة الدخول'), $visit->channel->label().($visit->source ? ' ('.$visit->source->label().')' : '')],
                 [__('النوع'), $visit->typeLabel()],

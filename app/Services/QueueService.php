@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Channel;
+use App\Enums\ActingAs;
 use App\Enums\CustomerType;
 use App\Enums\MessageKey;
 use App\Enums\Outcome;
@@ -43,9 +44,9 @@ class QueueService
      *
      * @return array{0: Visit, 1: bool} الزيارة، وهل كانت لديه تذكرة نشطة اليوم مسبقًا
      */
-    public function registerWalkIn(string $name, string $mobile, CustomerType $type, ?int $bankId, ?int $agentId = null, ?ViaDetail $via = null): array
+    public function registerWalkIn(string $name, string $mobile, CustomerType $type, ?int $bankId, ?int $agentId = null, ?ViaDetail $via = null, ?ActingAs $actingAs = null, ?string $actingFor = null): array
     {
-        [$visit, $existing] = DB::transaction(function () use ($name, $mobile, $type, $bankId, $agentId, $via) {
+        [$visit, $existing] = DB::transaction(function () use ($name, $mobile, $type, $bankId, $agentId, $via, $actingAs, $actingFor) {
             $customer = Customer::query()->where('mobile', $mobile)->lockForUpdate()->first();
 
             if ($customer) {
@@ -63,6 +64,8 @@ class QueueService
                 'bank_id' => $bankId,
                 'via_detail' => $bankId ? null : $via,
                 'agent_id' => $agentId,
+                'acting_as' => $actingAs,
+                'acting_for' => $actingAs?->isAgent() ? $actingFor : null,
             ], null, __('تسجيل من آيباد الاستقبال'));
 
             return [$visit, false];

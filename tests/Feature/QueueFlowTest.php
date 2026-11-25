@@ -336,6 +336,23 @@ class QueueFlowTest extends TestCase
         $this->getJson('/display/display-secret/feed')->assertOk()->assertJsonPath('open', false);
     }
 
+    public function test_display_feed_sends_prayer_times_and_can_hide_them(): void
+    {
+        $this->getJson('/display/display-secret/feed')->assertOk()
+            ->assertJsonPath('prayers.city', 'الرياض')
+            ->assertJsonCount(6, 'prayers.times')
+            ->assertJsonPath('prayers.times.0.key', 'fajr')
+            ->assertJsonPath('prayers.times.5.key', 'isha');
+
+        app(\App\Support\Settings::class)->set(['prayer_offsets' => '2,0,0,0,0,0']);
+        $fajr = $this->getJson('/display/display-secret/feed')->json('prayers.times.0.at');
+        app(\App\Support\Settings::class)->set(['prayer_offsets' => '0,0,0,0,0,0']);
+        $this->assertSame(2, (int) \Carbon\Carbon::parse($this->getJson('/display/display-secret/feed')->json('prayers.times.0.at'))->diffInMinutes($fajr));
+
+        app(\App\Support\Settings::class)->set(['prayer_enabled' => false]);
+        $this->getJson('/display/display-secret/feed')->assertOk()->assertJsonPath('prayers', null);
+    }
+
     public function test_display_feed_requires_secret(): void
     {
         $this->get('/display/display-secret')->assertOk();

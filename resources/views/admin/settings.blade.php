@@ -152,6 +152,7 @@
                 @foreach ([
                     ['display_sound', __('صوت تنبيه عند كل نداء')],
                     ['display_voice', __('نطق آلي بالعربي: «الرقم M-014 تفضّل إلى مكتب 2» (حسب دعم المتصفح)')],
+                    ['prayer_enabled', __('شريط أوقات الصلاة أعلى الشاشة (أم القرى)')],
                 ] as [$name, $label])
                     <label class="flex items-start gap-3">
                         <span class="switch mt-0.5"><input type="checkbox" name="{{ $name }}" value="1" @checked($s[$name])><span></span></span>
@@ -163,6 +164,19 @@
                 <label for="ticker" class="field-label">{{ __('رسائل الشريط المتحرك') }}</label>
                 <textarea id="ticker" name="ticker_messages" rows="6" class="field" maxlength="2000">{{ old('ticker_messages', $s['ticker_messages']) }}</textarea>
                 <p class="field-hint">{{ __('كل سطر رسالة. تظهر أسفل شاشة العرض بالتتابع.') }}</p>
+
+                <div class="grid sm:grid-cols-[10rem_1fr] gap-5 mt-6">
+                    <div>
+                        <label for="pcity" class="field-label">{{ __('مدينة أوقات الصلاة') }}</label>
+                        <input id="pcity" name="prayer_city" value="{{ old('prayer_city', $s['prayer_city']) }}" class="field" maxlength="40">
+                    </div>
+                    <div>
+                        <label for="poff" class="field-label">{{ __('تعديل الأوقات (دقائق)') }}</label>
+                        <input id="poff" name="prayer_offsets" value="{{ old('prayer_offsets', $s['prayer_offsets']) }}" class="field ltr-nums" dir="ltr">
+                        <p class="field-hint">{{ __('الفجر، الشروق، الظهر، العصر، المغرب، العشاء — لمطابقة تقويم أم القرى إن اختلف بدقيقة أو دقيقتين.') }}</p>
+                        @error('prayer_offsets')<p class="field-error">{{ $message }}</p>@enderror
+                    </div>
+                </div>
             </div>
         </div>
     </section>

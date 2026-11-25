@@ -21,6 +21,19 @@
         @keyframes tick { from { transform: translateX(-100%); } to { transform: translateX(0); } }
         .fade { animation: fade 700ms ease both; }
         @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        /* شريط أوقات الصلاة في الرأس: 6 خانات × 112px بفاصل 8px (≈ 850px مع العنوان) */
+        .pr-cell { width: 112px; height: 100px; border-radius: 14px; border: 1.5px solid rgb(255 255 255 / .07); background: rgb(0 0 0 / .2);
+                   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: background-color 600ms, border-color 600ms; }
+        .pr-name { font-size: 20px; line-height: 1.1; color: #d6cfc0; }
+        .pr-time { font-family: var(--font-num); font-weight: 600; font-size: 28px; line-height: 1; color: var(--color-ivory); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+        .pr-time small { font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--color-gold); margin-inline-start: 3px; }
+        .pr-sub { font-size: 14px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
+        .pr-cell.is-sunrise { opacity: .55; }
+        .pr-cell.is-next { border-color: rgb(187 152 96 / .85); background: rgb(187 152 96 / .14); }
+        .pr-cell.is-next .pr-name { color: var(--color-gold); font-weight: 700; }
+        .pr-cell.is-next .pr-sub { color: var(--color-gold); }
+        .pr-cell.is-now { border-color: #4aa760; background: rgb(74 167 96 / .16); }
+        .pr-cell.is-now .pr-name, .pr-cell.is-now .pr-sub { color: #8fdca2; font-weight: 700; }
         .ready-dot { box-shadow: 0 0 0 6px rgb(74 167 96 / .22); animation: ready 2.4s ease-in-out infinite; }
         @keyframes ready { 50% { box-shadow: 0 0 0 10px rgb(74 167 96 / .08); } }
     </style>
@@ -34,8 +47,26 @@
 
         {{-- الرأس: الشعار (مخفي في الخمول لأن الشعار الكبير في المنتصف) والساعة والتاريخ --}}
         <header class="absolute inset-x-0 top-0 h-[130px] px-[66px] flex items-center justify-between border-b border-white/10">
-            <img src="{{ asset('brand/logo-gold.svg') }}" alt="{{ setting('company_name') }}" class="h-[74px] w-auto transition-opacity duration-[600ms]"
+            <img src="{{ asset('brand/logo-gold.svg') }}" alt="{{ setting('company_name') }}" class="h-[64px] w-auto transition-opacity duration-[600ms]"
                  :class="view === 'idle' && 'opacity-0'">
+
+            {{-- أوقات الصلاة: القادمة بإطار ذهبي والوقت المتبقي، وعند دخول الوقت إطار أخضر «حان الآن» لـ 15 دقيقة --}}
+            <div x-show="prayers.length" x-cloak class="flex items-center gap-[18px]" aria-label="{{ __('أوقات الصلاة') }}">
+                <div class="text-start leading-tight">
+                    <div class="text-[22px] font-bold text-gold">{{ __('أوقات الصلاة') }}</div>
+                    <div class="text-[16px] text-[#a9a597] mt-1" x-text="prayerCity + ' · ' + @js(__('أم القرى'))"></div>
+                </div>
+                <ol class="flex gap-[8px]">
+                    <template x-for="p in prayers" :key="p.key">
+                        <li class="pr-cell" :class="{ 'is-sunrise': p.key === 'sunrise', 'is-next': p.state === 'next', 'is-now': p.state === 'now' }">
+                            <span class="pr-name" x-text="p.name"></span>
+                            <span class="pr-time"><span x-text="p.time"></span><small x-text="p.suffix"></small></span>
+                            <span class="pr-sub" x-show="p.state" x-text="p.state === 'now' ? @js(__('حان الآن')) : p.left"></span>
+                        </li>
+                    </template>
+                </ol>
+            </div>
+
             <div class="flex items-center gap-6" data-clock>
                 <div class="text-[24px] leading-[1.45] text-[#d6cfc0] text-start">
                     <div data-clock-date></div>

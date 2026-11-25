@@ -9,6 +9,7 @@ use App\Models\Desk;
 use App\Models\DisplayCall;
 use App\Models\Visit;
 use App\Services\QueueService;
+use App\Support\PrayerTimes;
 use App\Support\Settings;
 use App\Support\WorkHours;
 
@@ -82,6 +83,7 @@ class DisplayController extends Controller
                 'minutes' => $queue->estimateMinutes($waiting->count()),
             ],
             'offices' => $this->offices(),
+            'prayers' => $this->prayers(),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -100,6 +102,28 @@ class DisplayController extends Controller
             'number' => $d->number,
             'tickets' => $active->get($d->id, collect())->map(fn ($v) => $v->ticket?->ticket_no)->filter()->values(),
         ])->values()->all();
+    }
+
+    /** أوقات صلاة اليوم، وفجر الغد ليُحسب الوقت المتبقي بعد العشاء */
+    private function prayers(): ?array
+    {
+        if (! setting('prayer_enabled', true)) {
+            return null;
+        }
+
+        $calc = PrayerTimes::fromSettings();
+        $offsets = array_map('intval', explode(',', (string) setting('prayer_offsets', '')));
+        $at = fn (array $times, string $key) => $times[$key]
+            ->addMinutes($offsets[array_search($key, PrayerTimes::KEYS, true)] ?? 0)->toIso8601String();
+
+        $today = $calc->forDate(now()->toImmutable());
+        $tomorrow = $calc->forDate(now()->toImmutable()->addDay());
+
+        return [
+            'city' => setting('prayer_city', 'الرياض'),
+            'times' => collect(PrayerTimes::KEYS)->map(fn ($key) => ['key' => $key, 'at' => $at($today, $key)])->all(),
+            'next_fajr' => $at($tomorrow, 'fajr'),
+        ];
     }
 
     private function ticker(): array

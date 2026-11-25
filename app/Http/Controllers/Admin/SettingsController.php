@@ -37,6 +37,8 @@ class SettingsController extends Controller
             'display_volume' => ['required', 'integer', 'min:0', 'max:100'],
             'display_recent_count' => ['required', 'integer', 'min:1', 'max:8'],
             'ticker_messages' => ['nullable', 'string', 'max:2000'],
+            'prayer_city' => ['required', 'string', 'max:40'],
+            'prayer_offsets' => ['required', 'string', 'regex:/^\s*-?\d{1,2}\s*(,\s*-?\d{1,2}\s*){5}$/'],
         ], [
             'ticket_prefix_buyer.different' => __('يجب أن تختلف الرموز عن بعضها'),
             'ticket_prefix_seller.different' => __('يجب أن تختلف الرموز عن بعضها'),
@@ -45,7 +47,9 @@ class SettingsController extends Controller
             'ticket_prefix_other.regex' => __('الرمز حروف إنجليزية فقط'),
             'work_start.required_with' => __('حدد بداية ونهاية الدوام معًا'),
             'work_end.required_with' => __('حدد بداية ونهاية الدوام معًا'),
+            'prayer_offsets.regex' => __('ست قيم بالدقائق مفصولة بفواصل، مثل: 0,0,2,0,3,0'),
         ]);
+        $data['prayer_offsets'] = preg_replace('/\s+/', '', $data['prayer_offsets']);
 
         foreach (['ticket_prefix_buyer', 'ticket_prefix_seller', 'ticket_prefix_other'] as $key) {
             $data[$key] = strtoupper($data[$key]);
@@ -53,7 +57,7 @@ class SettingsController extends Controller
         $data['work_start'] ??= '';
         $data['work_end'] ??= '';
         $data['ticker_messages'] ??= '';
-        foreach (['display_sound', 'display_voice'] as $flag) {
+        foreach (['display_sound', 'display_voice', 'prayer_enabled'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

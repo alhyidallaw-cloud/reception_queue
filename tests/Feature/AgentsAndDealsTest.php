@@ -56,6 +56,26 @@ class AgentsAndDealsTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('agent_id');
     }
 
+    public function test_kiosk_registers_someone_acting_for_a_company(): void
+    {
+        $this->registerAtKiosk(['acting_as' => 'company'])->assertUnprocessable()->assertJsonValidationErrors('acting_for');
+
+        $this->registerAtKiosk(['acting_as' => 'company', 'acting_for' => 'شركة   الأفق العقارية'])
+            ->assertCreated()->assertJsonPath('via_kind', 'bank')->assertJsonStructure(['track_url']);
+        $visit = Visit::sole();
+        $this->assertSame('company', $visit->acting_as->value);
+        $this->assertSame('وكيل عن شركة · شركة الأفق العقارية', $visit->actingLabel());
+
+        $this->actingAs($this->employee(1))->getJson('/staff/state')->assertJsonPath('waiting.0.acting', 'وكيل عن شركة · شركة الأفق العقارية');
+    }
+
+    public function test_kiosk_self_registration_ignores_the_principal_name(): void
+    {
+        $this->registerAtKiosk(['acting_as' => 'self', 'acting_for' => 'أحد'])->assertCreated();
+        $this->assertNull(Visit::sole()->acting_for);
+        $this->assertNull(Visit::sole()->actingLabel());
+    }
+
     public function test_kiosk_agent_is_optional(): void
     {
         $this->registerAtKiosk()->assertCreated();

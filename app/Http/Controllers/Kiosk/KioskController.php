@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Kiosk;
 
+use App\Enums\ActingAs;
 use App\Enums\CustomerType;
 use App\Enums\MessageKey;
 use App\Enums\ViaDetail;
@@ -59,6 +60,8 @@ class KioskController extends Controller
             'bank_id' => ['nullable', 'required_if:via,bank', Rule::exists('banks', 'id')->where('is_active', true)],
             'via_detail' => ['nullable', Rule::enum(ViaDetail::class)],
             'agent_id' => ['nullable', Rule::exists('bank_agents', 'id')->where('is_active', true)->where('bank_id', (int) $request->input('bank_id'))],
+            'acting_as' => ['nullable', Rule::enum(ActingAs::class)],
+            'acting_for' => ['nullable', 'required_if:acting_as,company,person', 'string', 'min:2', 'max:150'],
         ], [
             'name.required' => __('اكتب اسمك'),
             'name.min' => __('الاسم حرفين على الأقل'),
@@ -69,6 +72,7 @@ class KioskController extends Controller
             'bank_id.required_if' => __('اختر البنك'),
             'bank_id.exists' => __('اختر البنك من القائمة'),
             'agent_id.exists' => __('اختر الوكيل من القائمة'),
+            'acting_for.required_if' => $request->input('acting_as') === 'company' ? __('اكتب اسم الشركة') : __('اكتب اسم الموكّل'),
         ]);
 
         $bankId = $data['via'] === 'bank' ? (int) $data['bank_id'] : null;
@@ -80,6 +84,8 @@ class KioskController extends Controller
             bankId: $bankId,
             agentId: $bankId && ! empty($data['agent_id']) ? (int) $data['agent_id'] : null,
             via: $bankId ? null : ViaDetail::tryFrom($data['via_detail'] ?? ''),
+            actingAs: ActingAs::tryFrom($data['acting_as'] ?? '') ?? ActingAs::Self,
+            actingFor: isset($data['acting_for']) ? trim(preg_replace('/\s+/u', ' ', $data['acting_for'])) : null,
         );
 
         $ahead = $queue->ahead($visit);
@@ -92,6 +98,8 @@ class KioskController extends Controller
             'via_en' => $visit->bank?->name ?? ($visit->via_detail?->labelEn() ?? 'Other'),
             'first_name' => $visit->customer->firstName(),
             'phone_masked' => Phone::mask($visit->customer->mobile),
+            'track_url' => $visit->trackUrl(),
+            'via_kind' => $visit->bank_id ? 'bank' : 'other',
             'ahead' => $ahead,
             'minutes' => $queue->estimateMinutes($ahead),
             'existing' => $existing,

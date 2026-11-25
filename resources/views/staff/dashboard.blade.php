@@ -78,6 +78,7 @@
                         </div>
                         <div class="mt-3">
                             <div class="text-[1.2rem] font-bold" x-text="state.current.name"></div>
+                            <div class="text-sm text-gold-dark font-medium mt-0.5" x-show="state.current.acting" x-text="state.current.acting"></div>
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 <span class="type-tag" :class="'type-' + state.current.type" x-text="state.current.type_label"></span>
                                 <span class="soft-tag" x-text="state.current.via"></span>
@@ -260,6 +261,7 @@
                                 <td><span class="ticket-code text-[1.2rem]" x-text="v.ticket_no"></span></td>
                                 <td>
                                     <div class="font-bold" x-text="v.name"></div>
+                                    <div class="text-xs text-gold-dark font-medium" x-show="v.acting" x-text="v.acting"></div>
                                     <div class="text-xs text-ink-faint font-num mt-0.5" dir="ltr" style="text-align: right" x-text="v.phone"></div>
                                     <div class="flex flex-wrap gap-1 mt-1" x-show="v.deal_with.length || v.assigned_desk || v.requeued || v.remote || v.returning">
                                         <span class="deal-tag" x-show="v.deal_with.length">{{ __('مرتبط بـ') }} <span class="ltr-nums" x-text="v.deal_with.join('، ')"></span></span>

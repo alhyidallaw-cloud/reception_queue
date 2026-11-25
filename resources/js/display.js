@@ -1,5 +1,9 @@
 import { api } from './lib';
 
+const PRAYER_NAMES = { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+// بعد دخول وقت الصلاة تبقى خانتها خضراء «حان الآن» هذه المدة
+const PRAYER_NOW_MS = 15 * 60 * 1000;
+
 const LETTER_NAMES = {
     A: 'إيه', B: 'بي', C: 'سي', D: 'دي', E: 'إي', F: 'إف', G: 'جي', H: 'إتش', I: 'آي', J: 'جيه', K: 'كيه', L: 'إل', M: 'إم',
     N: 'إن', O: 'أو', P: 'بي', Q: 'كيو', R: 'آر', S: 'إس', T: 'تي', U: 'يو', V: 'في', W: 'دبليو', X: 'إكس', Y: 'واي', Z: 'زد',
@@ -23,12 +27,16 @@ export default (config) => ({
     offset: 0,
     zoomKey: 0,
     alertUntil: 0,
+    now: Date.now(),
     tickerKey: '',
 
     init() {
         this.poll();
         setInterval(() => this.poll(), config.pollMs);
-        setInterval(() => this.updateView(), 1000);
+        setInterval(() => {
+            this.now = Date.now() + this.offset;
+            this.updateView();
+        }, 1000);
         this.soundReady = false;
     },
 
@@ -50,6 +58,55 @@ export default (config) => ({
 
     get ticker() {
         return this.data?.ticker ?? [];
+    },
+
+    get prayerCity() {
+        return this.data?.prayers?.city ?? '';
+    },
+
+    /** خانات الصلاة الست مع حالة كل خانة: now (حان الآن) | next (القادمة) | '' */
+    get prayers() {
+        const pr = this.data?.prayers;
+        if (!pr) return [];
+        const now = this.now;
+        const list = pr.times.map((p) => ({ ...p, ms: new Date(p.at).getTime(), state: '', left: '' }));
+        const prayers = list.filter((p) => p.key !== 'sunrise');
+        const current = prayers.find((p) => now >= p.ms && now < p.ms + PRAYER_NOW_MS);
+        if (current) current.state = 'now';
+        let next = prayers.find((p) => p.ms > now);
+        let nextMs = next?.ms;
+        // بعد العشاء: القادمة فجر الغد في خانة الفجر
+        if (!next) {
+            next = prayers[0];
+            nextMs = new Date(pr.next_fajr).getTime();
+        }
+        if (next && next !== current) {
+            next.state = 'next';
+            next.left = this.timeLeft(nextMs - now);
+        }
+        return list.map((p) => ({ ...p, name: PRAYER_NAMES[p.key], ...this.clock12(p.at) }));
+    },
+
+    /** «بعد 1 س 20 د» */
+    timeLeft(ms) {
+        const mins = Math.max(0, Math.ceil(ms / 60000));
+        if (mins < 1) return 'بعد أقل من دقيقة';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return 'بعد ' + [h ? `${h} س` : '', m ? `${m} د` : ''].filter(Boolean).join(' ');
+    },
+
+    /** الوقت بنظام 12 ساعة مع «ص/م» بتوقيت الشركة */
+    clock12(iso) {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZone: document.querySelector('meta[name="app-tz"]')?.content || undefined,
+        }).formatToParts(new Date(iso));
+        const hour = parseInt(parts.find((x) => x.type === 'hour').value, 10);
+        const minute = parts.find((x) => x.type === 'minute').value;
+        return { time: `${hour % 12 || 12}:${minute}`, suffix: hour < 12 ? 'ص' : 'م' };
     },
 
     get needsTap() {
@@ -114,7 +171,7 @@ export default (config) => ({
         this.updateView();
         this.zoomKey++;
         if (this.data?.sound) this.chime();
-        if (this.data?.voice) setTimeout(() => this.speak(call), 1300);
+        if (this.data?.voice) setTimeout(() => this.speak(call), this.data?.sound ? 2100 : 0);
     },
 
     chime() {
@@ -123,7 +180,8 @@ export default (config) => ({
             const ctx = this.audio;
             const volume = (this.data?.volume ?? 80) / 100;
             if (volume <= 0) return;
-            [[659.25, 0], [523.25, 0.55]].forEach(([freq, delay]) => {
+            // جرس من ثلاث نغمات نازلة (صول - مي - دو)
+            [[783.99, 0], [659.25, 0.42], [523.25, 0.84]].forEach(([freq, delay]) => {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
@@ -131,10 +189,10 @@ export default (config) => ({
                 const t = ctx.currentTime + delay;
                 gain.gain.setValueAtTime(0.0001, t);
                 gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.6 * volume), t + 0.03);
-                gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
                 osc.connect(gain).connect(ctx.destination);
                 osc.start(t);
-                osc.stop(t + 1.2);
+                osc.stop(t + 1.5);
             });
         } catch (e) {}
     },
@@ -153,14 +211,17 @@ export default (config) => ({
         const text = tickets.length > 1
             ? `الأرقام ${tickets.join(' و ')}، تفضلوا إلى مكتب ${call.desk}`
             : `الرقم ${tickets[0]}، تفضل إلى مكتب ${call.desk}`;
-        const u = new SpeechSynthesisUtterance(text);
-        u.volume = Math.min(1, (this.data?.volume ?? 80) / 100);
-        u.lang = 'ar-SA';
-        u.rate = 0.9;
         const voice = window.speechSynthesis.getVoices().find((v) => v.lang?.startsWith('ar'));
-        if (voice) u.voice = voice;
         window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
+        // نطق أبطأ يتكرر مرتين
+        for (let i = 0; i < 2; i++) {
+            const u = new SpeechSynthesisUtterance(text);
+            u.volume = Math.min(1, (this.data?.volume ?? 80) / 100);
+            u.lang = 'ar-SA';
+            u.rate = 0.75;
+            if (voice) u.voice = voice;
+            window.speechSynthesis.speak(u);
+        }
     },
 
     timeOf(iso) {

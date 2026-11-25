@@ -1,98 +1,146 @@
+import QRCode from 'qrcode';
 import { api, asciiDigits } from './lib';
 
 /**
- * آيباد الاستقبال (الشاشة 01): نموذج واحد ثم تذكرة الرقم، ويعود تلقائيًا
- * لنموذج فارغ بعد 10 ثوانٍ حفاظًا على خصوصية العميل التالي.
- * الواجهة بالعربي، وزر English يبدّلها للإنجليزي واتجاهها لليسار.
+ * آيباد الاستقبال بالطول (820×1180): ثلاث خطوات في صفحة واحدة — مشتري أو بائع،
+ * جهة المعاملة (بنك ووكيله، أو شركة عقارية وأفراد)، ثم البيانات والصفة والجوال.
+ * بعد التسجيل تذكرة الرقم مع رمز QR لمتابعة الدور، ثم تعود لنموذج فارغ.
+ * خارج الدوام يظهر الشعار فقط. زر English يبدّل الواجهة واتجاهها.
  */
 const T = {
     ar: {
-        title: 'سجّل وخذ رقمك',
+        steps: ['سجّل بياناتك', 'يوصلك الرقم على واتساب', 'توجّه للمكتب عند النداء'],
         waitingNow: 'في الانتظار الآن',
-        noQueue: 'لا يوجد انتظار الآن، دورك مباشرة بعد التسجيل',
-        about: 'قرابة',
-        minutes: 'دقيقة',
-        name: 'الاسم',
-        namePh: 'الاسم الكامل',
-        mobile: 'رقم الجوال',
-        mobileHint: 'يوصلك رقم الانتظار على واتساب',
+        q1: 'أنت مشتري أو بائع؟',
         buyer: 'مشتري',
         seller: 'بائع',
+        q2: 'جهة المعاملة',
         viaBank: 'عن طريق بنك',
-        other: 'أخرى',
-        otherHint: 'شركة عقارية أو أفراد',
+        viaBankHint: 'تمويل بنكي',
+        viaOther: 'شركة عقارية أو أفراد',
+        viaOtherHint: 'بدون تمويل بنكي',
+        chooseBank: 'اختر البنك',
+        otherBank: 'بنك آخر',
+        agent: 'اسم وكيل البنك',
+        specify: 'حدد',
         company: 'شركة عقارية',
         individuals: 'أفراد',
-        otherBank: 'بنك آخر',
-        chooseBank: 'اختر البنك',
-        chooseAgent: 'وكيل البنك (اختياري)',
+        q3: 'بياناتك',
+        name: 'اسمك أنت',
+        namePh: 'اكتب اسمك الكامل',
+        actingAs: 'صفتك',
+        self: 'أصالة عن نفسي',
+        forCompany: 'وكيل عن شركة',
+        forPerson: 'وكيل عن شخص',
+        companyName: 'اسم الشركة',
+        companyPh: 'اكتب اسم الشركة',
+        personName: 'اسم الموكّل',
+        personPh: 'اكتب الاسم الكامل للموكّل',
+        mobile: 'رقم جوالك',
+        mobileHint: 'مثال: 0551234567 · يوصلك رقم الانتظار على واتساب',
+        phBad: 'الرقم لازم يبدأ بـ 05',
+        phShort: (n) => `باقي ${n} أرقام`,
+        phLong: 'الرقم أطول من اللازم',
+        left: 'باقي:',
+        ready: 'كل شي جاهز، اضغط للتسجيل',
+        needType: 'اختر: مشتري أو بائع',
+        needVia: 'اختر: عن طريق بنك أو أخرى',
+        needBank: 'اختر البنك',
+        needAgent: 'اختر وكيل البنك',
+        needKind: 'اختر: شركة عقارية أو أفراد',
+        needName: 'اكتب اسمك',
+        needCompany: 'اكتب اسم الشركة',
+        needPerson: 'اكتب اسم الموكّل',
+        needMobile: 'اكتب رقم جوالك (10 أرقام يبدأ بـ 05)',
         register: 'تسجيل وأخذ رقم',
         sending: 'جارٍ التسجيل…',
-        done: 'تم تسجيلك،',
-        yourNumber: 'رقم انتظارك',
-        ahead: 'أمامك في الدور',
-        approx: 'دقائق تقريبًا',
-        sentTo: 'أرسلنا الرقم على واتساب',
-        existing: 'لديك رقم انتظار اليوم بالفعل',
-        newCustomer: 'تسجيل عميل جديد',
-        backIn: 'تعود الشاشة تلقائيًا خلال',
-        seconds: 'ثوانٍ',
         close: 'إغلاق',
         closed: 'التسجيل متاح في ساعات العمل',
-        welcome: 'أهلًا بكم',
-        welcomeText: 'سجّل بياناتك وخذ رقمك، وتابع دورك على الشاشة.',
-        steps: ['سجّل بياناتك', 'يوصلك الرقم على واتساب', 'توجّه للمكتب عند النداء'],
-        errName: 'اكتب اسمك (حرفين على الأقل)',
-        errMobile: 'رقم الجوال 9 أرقام يبدأ بـ 5',
-        errType: 'اختر مشتري أو بائع',
-        errVia: 'اختر عن طريق بنك أو أخرى',
-        errBank: 'اختر البنك',
+        done: (n) => `تم تسجيلك يا ${n}`,
+        existing: 'لديك رقم انتظار اليوم بالفعل',
+        yourNumber: 'رقمك',
+        ahead: 'قدامك',
+        clients: 'عملاء',
+        noAhead: 'دورك التالي مباشرة',
+        follow: 'تابع دورك من جوالك',
+        followA: 'امسح الرمز، أو افتح رسالة الواتساب اللي وصلتك على',
+        followB: '. ننبهك لما يبقى قدامك عميل واحد.',
+        followTextNoWa: 'امسح الرمز لمتابعة دورك من جوالك.',
+        bring: 'جهّز معك:',
+        docs: ['الهوية الوطنية', 'صك الملكية', 'خطاب البنك'],
+        and: ' و',
+        backIn: (n) => `ترجع الشاشة للبداية بعد ${n} ثوانٍ`,
+        thanks: 'تم، شكرًا',
     },
     en: {
-        title: 'Register & get your number',
+        steps: ['Enter your details', 'Get your number on WhatsApp', 'Go to the desk when called'],
         waitingNow: 'Waiting now',
-        noQueue: 'No queue right now, you will be served right after registering',
-        about: 'about',
-        minutes: 'min',
-        name: 'Name',
-        namePh: 'Full name',
-        mobile: 'Mobile number',
-        mobileHint: 'Your queue number will be sent on WhatsApp',
+        q1: 'Are you a buyer or a seller?',
         buyer: 'Buyer',
         seller: 'Seller',
+        q2: 'Transaction through',
         viaBank: 'Through a bank',
-        other: 'Other',
-        otherHint: 'Real-estate company or individuals',
+        viaBankHint: 'Bank financing',
+        viaOther: 'Real-estate company or individuals',
+        viaOtherHint: 'No bank financing',
+        chooseBank: 'Choose your bank',
+        otherBank: 'Other bank',
+        agent: 'Bank agent',
+        specify: 'Specify',
         company: 'Real-estate company',
         individuals: 'Individuals',
-        otherBank: 'Other bank',
-        chooseBank: 'Choose your bank',
-        chooseAgent: 'Bank agent (optional)',
+        q3: 'Your details',
+        name: 'Your name',
+        namePh: 'Your full name',
+        actingAs: 'You are registering',
+        self: 'For myself',
+        forCompany: 'For a company',
+        forPerson: 'For a person',
+        companyName: 'Company name',
+        companyPh: 'Enter the company name',
+        personName: 'Principal’s name',
+        personPh: 'Full name of the person you represent',
+        mobile: 'Your mobile',
+        mobileHint: 'e.g. 0551234567 · your queue number is sent on WhatsApp',
+        phBad: 'The number must start with 05',
+        phShort: (n) => `${n} more digits`,
+        phLong: 'The number is too long',
+        left: 'Missing:',
+        ready: 'All set, tap to register',
+        needType: 'choose buyer or seller',
+        needVia: 'choose bank or other',
+        needBank: 'choose your bank',
+        needAgent: 'choose the bank agent',
+        needKind: 'choose company or individuals',
+        needName: 'enter your name',
+        needCompany: 'enter the company name',
+        needPerson: 'enter the principal’s name',
+        needMobile: 'enter your mobile (10 digits starting with 05)',
         register: 'Register & get a number',
         sending: 'Registering…',
-        done: 'You are registered,',
-        yourNumber: 'Your queue number',
-        ahead: 'Ahead of you',
-        approx: 'minutes approx.',
-        sentTo: 'We sent your number on WhatsApp to',
-        existing: 'You already have a number today',
-        newCustomer: 'New registration',
-        backIn: 'Screen resets in',
-        seconds: 'seconds',
         close: 'Close',
         closed: 'Registration is available during working hours',
-        welcome: 'Welcome',
-        welcomeText: 'Register your details, get your number and follow your turn on the screen.',
-        steps: ['Enter your details', 'Get your number on WhatsApp', 'Go to the desk when called'],
-        errName: 'Enter your name (2 letters at least)',
-        errMobile: 'Mobile is 9 digits starting with 5',
-        errType: 'Choose buyer or seller',
-        errVia: 'Choose bank or other',
-        errBank: 'Choose your bank',
+        done: (n) => `You are registered, ${n}`,
+        existing: 'You already have a number today',
+        yourNumber: 'Your number',
+        ahead: 'Ahead of you',
+        clients: 'clients',
+        noAhead: 'You are next',
+        follow: 'Follow your turn on your phone',
+        followA: 'Scan the code, or open the WhatsApp message we sent to',
+        followB: '. We will alert you when one client is ahead of you.',
+        followTextNoWa: 'Scan the code to follow your turn on your phone.',
+        bring: 'Please bring:',
+        docs: ['National ID', 'Title deed', 'Bank letter'],
+        and: ', ',
+        backIn: (n) => `Screen resets in ${n} seconds`,
+        thanks: 'Done, thank you',
     },
 };
 
-const empty = () => ({ name: '', mobile: '', customer_type: '', via: '', bank_id: '', agent_id: '', via_detail: '' });
+const empty = () => ({
+    name: '', mobile: '', customer_type: '', via: '', bank_id: '', agent_id: '', via_detail: '', acting_as: 'self', acting_for: '',
+});
 
 export default (config) => ({
     lang: 'ar',
@@ -101,6 +149,7 @@ export default (config) => ({
     errors: {},
     error: '',
     result: null,
+    qr: '',
     countdown: 0,
     timer: null,
     idleTimer: null,
@@ -122,51 +171,112 @@ export default (config) => ({
         });
     },
 
-    t(key) {
-        return T[this.lang][key] ?? T.ar[key] ?? key;
-    },
-
-    /** «6 دقائق» و«12 دقيقة» */
-    minUnit(n) {
-        if (this.lang === 'en') return 'min';
-        return n >= 3 && n <= 10 ? 'دقائق' : 'دقيقة';
+    t(key, ...args) {
+        const v = T[this.lang][key] ?? T.ar[key] ?? key;
+        return typeof v === 'function' ? v(...args) : v;
     },
 
     toggleLang() {
         this.lang = this.lang === 'ar' ? 'en' : 'ar';
     },
 
-    get featured() {
-        return config.featured;
+    /** «البنك الأهلي السعودي» → «الأهلي السعودي» للخانة الصغيرة */
+    shortName(name) {
+        return name.replace(/^(البنك|بنك|مصرف)\s+/u, '');
+    },
+
+    mark(name) {
+        return this.shortName(name).replace(/^ال/u, '').charAt(0);
     },
 
     get featuredIds() {
         return config.featured.map((b) => String(b.id));
     },
 
-    /** البنك المختار من «بنك آخر» يظهر مكان الزر */
-    get otherBankName() {
-        if (!this.form.bank_id || this.featuredIds.includes(String(this.form.bank_id))) return '';
-        return config.banks.find((b) => String(b.id) === String(this.form.bank_id))?.name ?? '';
+    /** البنوك الأربعة + «بنك آخر» (أو البنك المختار من القائمة مكانه) */
+    get bankTiles() {
+        const tiles = config.featured.map((b) => ({ ...b, more: false }));
+        const rest = config.banks.filter((b) => !this.featuredIds.includes(String(b.id)));
+        if (rest.length) {
+            const picked = rest.find((b) => String(b.id) === String(this.form.bank_id));
+            tiles.push(picked ? { ...picked, more: true } : { id: 'more', name: this.t('otherBank'), more: true, plus: true });
+        }
+        return tiles;
     },
 
-    /** وكلاء البنك المختار */
+    get otherBanks() {
+        return config.banks.filter((b) => !this.featuredIds.includes(String(b.id)));
+    },
+
     get bankAgents() {
         return (config.agents || {})[this.form.bank_id] || [];
     },
 
-    get mobileDigits() {
-        return this.form.mobile.replace(/\D/g, '').replace(/^0/, '');
+    /** الأرقام كما كتبها العميل بصيغة 05XXXXXXXX (يقبل الأرقام العربية و966) */
+    get phone() {
+        let d = asciiDigits(this.form.mobile).replace(/\D/g, '');
+        if (d.startsWith('00966')) d = '0' + d.slice(5);
+        else if (d.startsWith('966')) d = '0' + d.slice(3);
+        if (d.length === 9 && d.startsWith('5')) d = '0' + d;
+        return d;
+    },
+
+    get phoneState() {
+        const d = this.phone;
+        if (!d) return 'empty';
+        if (d.length >= 2 && !d.startsWith('05')) return 'bad';
+        if (d.length < 10) return 'short';
+        return d.length > 10 ? 'long' : 'ok';
+    },
+
+    get phoneMsg() {
+        const d = this.phone;
+        return {
+            empty: '',
+            bad: this.t('phBad'),
+            short: this.t('phShort', 10 - d.length),
+            long: this.t('phLong'),
+            ok: '✓ ' + `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`,
+        }[this.phoneState];
+    },
+
+    get step1Done() {
+        return !!this.form.customer_type;
+    },
+
+    get step2Done() {
+        if (this.form.via === 'bank') return !!this.form.bank_id && (!this.bankAgents.length || !!this.form.agent_id);
+        return this.form.via === 'other' && !!this.form.via_detail;
+    },
+
+    get step3Done() {
+        return this.form.name.trim().length > 1
+            && (this.form.acting_as === 'self' || this.form.acting_for.trim().length > 1)
+            && this.phoneState === 'ok';
+    },
+
+    /** أول شيء ناقص بالترتيب، ويظهر فوق زر التسجيل */
+    get missing() {
+        const f = this.form;
+        if (!f.customer_type) return this.t('needType');
+        if (!f.via) return this.t('needVia');
+        if (!this.step2Done) {
+            if (f.via === 'other') return this.t('needKind');
+            return f.bank_id ? this.t('needAgent') : this.t('needBank');
+        }
+        if (f.name.trim().length < 2) return this.t('needName');
+        if (f.acting_as !== 'self' && f.acting_for.trim().length < 2) return this.t(f.acting_as === 'company' ? 'needCompany' : 'needPerson');
+        if (this.phoneState !== 'ok') return this.t('needMobile');
+        return '';
     },
 
     get ready() {
-        return (
-            this.status.open &&
-            this.form.name.trim().length >= 2 &&
-            /^5\d{8}$/.test(this.mobileDigits) &&
-            this.form.customer_type !== '' &&
-            (this.form.via === 'other' || (this.form.via === 'bank' && this.form.bank_id !== ''))
-        );
+        return this.status.open && !this.missing;
+    },
+
+    pick(field, value) {
+        this.form[field] = value;
+        delete this.errors[field];
     },
 
     setVia(v) {
@@ -178,7 +288,6 @@ export default (config) => ({
             this.form.via_detail = '';
         }
         delete this.errors.via;
-        delete this.errors.bank_id;
     },
 
     pickBank(id) {
@@ -188,26 +297,15 @@ export default (config) => ({
         delete this.errors.bank_id;
     },
 
-    /** الضغط مرة ثانية على الوكيل نفسه يلغي اختياره */
-    pickAgent(id) {
-        this.form.agent_id = String(this.form.agent_id) === String(id) ? '' : String(id);
-        delete this.errors.agent_id;
+    tapTile(b) {
+        if (b.more) this.banksOpen = true;
+        else this.pickBank(b.id);
     },
 
-    onMobileInput(e) {
-        let v = asciiDigits(e.target.value).replace(/\D/g, '').slice(0, 10);
-        // عرض بالمسافات كما في التصميم: 05X XXX XXXX
-        const groups = v.startsWith('0') ? [3, 3, 4] : [2, 3, 4];
-        let out = '';
-        let i = 0;
-        for (const g of groups) {
-            if (i >= v.length) break;
-            out += (out ? ' ' : '') + v.slice(i, i + g);
-            i += g;
-        }
-        this.form.mobile = out;
-        e.target.value = out;
-        delete this.errors.mobile;
+    setActing(v) {
+        this.form.acting_as = v;
+        if (v === 'self') this.form.acting_for = '';
+        delete this.errors.acting_for;
     },
 
     async refreshStatus() {
@@ -219,36 +317,28 @@ export default (config) => ({
     },
 
     async submit() {
-        if (this.step === 'sending') return;
+        if (this.step === 'sending' || !this.ready) return;
         this.errors = {};
         this.error = '';
-        if (!this.ready) {
-            this.validateLocally();
-            return;
-        }
         this.step = 'sending';
         try {
-            this.result = await api(config.registerUrl, {
-                method: 'POST',
-                body: { ...this.form, mobile: this.mobileDigits },
-            });
+            const body = { ...this.form, mobile: this.phone };
+            if (body.acting_as === 'self') delete body.acting_for;
+            this.result = await api(config.registerUrl, { method: 'POST', body });
+            this.qr = await QRCode.toString(this.result.track_url, { type: 'svg', margin: 0, color: { dark: '#1F261F', light: '#00000000' } }).catch(() => '');
             this.step = 'ticket';
             this.startCountdown();
             this.refreshStatus();
         } catch (e) {
             this.step = 'form';
             this.errors = Object.fromEntries(Object.entries(e.errors || {}).map(([k, v]) => [k, v[0]]));
-            if (!Object.keys(this.errors).length) this.error = e.message;
+            this.error = Object.values(this.errors)[0] || e.message;
         }
     },
 
-    validateLocally() {
-        if (!this.status.open) this.error = this.t('closed');
-        if (this.form.name.trim().length < 2) this.errors.name = this.t('errName');
-        if (!/^5\d{8}$/.test(this.mobileDigits)) this.errors.mobile = this.t('errMobile');
-        if (!this.form.customer_type) this.errors.customer_type = this.t('errType');
-        if (!this.form.via) this.errors.via = this.t('errVia');
-        else if (this.form.via === 'bank' && !this.form.bank_id) this.errors.bank_id = this.t('errBank');
+    get docs() {
+        const docs = this.t('docs');
+        return this.result?.via_kind === 'bank' ? docs : docs.slice(0, 2);
     },
 
     startCountdown() {
@@ -264,7 +354,7 @@ export default (config) => ({
         clearTimeout(this.idleTimer);
         // نموذج متروك نصف ممتلئ يُمسح بعد دقيقتين، وتعود الواجهة للعربي
         this.idleTimer = setTimeout(() => {
-            if (this.step === 'form' && (this.form.name || this.form.mobile || this.lang !== 'ar')) this.reset();
+            if (this.step === 'form' && (this.form.name || this.form.mobile || this.form.customer_type || this.lang !== 'ar')) this.reset();
         }, 120000);
     },
 
@@ -274,9 +364,11 @@ export default (config) => ({
         this.errors = {};
         this.error = '';
         this.result = null;
+        this.qr = '';
         this.banksOpen = false;
         this.step = 'form';
         this.lang = 'ar';
+        document.querySelectorAll('[data-kiosk-input]').forEach((el) => (el.value = ''));
         window.scrollTo({ top: 0 });
     },
 });

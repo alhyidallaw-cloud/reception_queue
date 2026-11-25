@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActingAs;
 use App\Enums\Channel;
 use App\Enums\ClientSource;
 use App\Enums\CustomerType;
@@ -21,7 +22,7 @@ class Visit extends Model
     use HasFactory;
 
     protected $fillable = [
-        'customer_id', 'channel', 'customer_type', 'client_type_id', 'bank_id', 'via_detail', 'agent_id', 'deal_id', 'source', 'status',
+        'customer_id', 'channel', 'customer_type', 'client_type_id', 'bank_id', 'via_detail', 'acting_as', 'acting_for', 'agent_id', 'deal_id', 'source', 'status',
         'outcome', 'track_token', 'employee_id', 'desk_id', 'assigned_desk_id', 'created_by', 'is_returning', 'notes', 'wait_seconds',
         'service_seconds', 'called_at', 'service_started_at', 'completed_at',
     ];
@@ -35,6 +36,7 @@ class Visit extends Model
             'status' => VisitStatus::class,
             'outcome' => Outcome::class,
             'via_detail' => ViaDetail::class,
+            'acting_as' => ActingAs::class,
             'is_returning' => 'boolean',
             'called_at' => 'datetime',
             'service_started_at' => 'datetime',
@@ -93,6 +95,14 @@ class Visit extends Model
         }
 
         return $this->via_detail ? __('أخرى').' · '.$this->via_detail->label() : __('أخرى');
+    }
+
+    /** وكيل عن شركة أو شخص: «وكيل عن شركة · اسمها»، وإلا null */
+    public function actingLabel(): ?string
+    {
+        return $this->acting_as?->isAgent() && $this->acting_for
+            ? $this->acting_as->label().' · '.$this->acting_for
+            : null;
     }
 
     public function trackUrl(): string
