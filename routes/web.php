@@ -30,6 +30,7 @@ Route::prefix('kiosk/{token}')->middleware('device:kiosk')->name('kiosk.')->grou
 Route::prefix('display/{token}')->middleware('device:display')->name('display.')->group(function () {
     Route::get('/', [DisplayController::class, 'show'])->name('show');
     Route::get('feed', [DisplayController::class, 'feed'])->name('feed');
+    Route::get('manifest.webmanifest', [DisplayController::class, 'manifest'])->name('manifest');
 });
 
 // متابعة الدور للعميل (الرابط يصله على واتساب)

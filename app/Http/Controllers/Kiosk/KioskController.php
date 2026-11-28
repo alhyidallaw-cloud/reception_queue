@@ -115,8 +115,9 @@ class KioskController extends Controller
             'short_name' => __('الاستقبال'),
             'start_url' => route('kiosk.show', $token),
             'display' => 'fullscreen',
-            'orientation' => 'landscape',
-            'background_color' => '#F7F3EC',
+            // التصميم طولي (820×1180)، فنقفل الشاشة على الوضع العمودي
+            'orientation' => 'portrait',
+            'background_color' => '#1F261F',
             'theme_color' => '#1F261F',
             'lang' => 'ar',
             'dir' => 'rtl',

@@ -3,6 +3,10 @@
 @section('body_class', 'antialiased overflow-hidden bg-[#141914]')
 
 @push('head')
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ route('display.manifest', $token) }}">
     <style>
         /* لوحة بمقاس 1920×1080 تُكبَّر وتُصغَّر لتملأ أي شاشة بنفس النسب */
         .stage { width: 1920px; height: 1080px; position: absolute; top: 50%; left: 50%; transform-origin: center; color: var(--color-ivory); }

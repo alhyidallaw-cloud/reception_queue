@@ -24,6 +24,23 @@ class DisplayController extends Controller
         ]);
     }
 
+    /** يسمح بتثبيت شاشة العرض على الجهاز لتعمل بملء الشاشة أفقيًا */
+    public function manifest(string $token)
+    {
+        return response()->json([
+            'name' => setting('company_name').' — '.__('شاشة العرض'),
+            'short_name' => __('شاشة العرض'),
+            'start_url' => route('display.show', $token),
+            'display' => 'fullscreen',
+            // الشاشة مصممة أفقيًا (1920×1080)
+            'orientation' => 'landscape',
+            'background_color' => '#141914',
+            'theme_color' => '#1F261F',
+            'lang' => 'ar',
+            'dir' => 'rtl',
+        ])->header('Content-Type', 'application/manifest+json');
+    }
+
     public function feed(string $token, Settings $settings, QueueService $queue)
     {
         $limit = max(1, min(8, (int) setting('display_recent_count', 5)));
