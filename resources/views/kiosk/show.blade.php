@@ -26,6 +26,19 @@
         .k-pop { animation: kpop 480ms cubic-bezier(.2,.9,.3,1.15) both; }
         @keyframes kpop { from { transform: translateY(16px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
         .k-qr svg { width: 100%; height: 100%; display: block; }
+
+        /* التصميم طولي: لو الجهاز اتمسك بالعرض، نلفّ الواجهة 90° لتبقى عمودية وتملأ الشاشة */
+        @media screen and (orientation: landscape) {
+            #kiosk-root {
+                position: fixed;
+                top: 0;
+                left: 100vw;
+                width: 100vh;
+                height: 100vw;
+                transform: rotate(90deg);
+                transform-origin: 0 0;
+            }
+        }
     </style>
 @endpush
 
@@ -39,15 +52,16 @@
         agents: @js($agents),
         status: @js($status),
      })"
-     class="h-dvh flex justify-center">
+     id="kiosk-root"
+     class="relative h-dvh flex justify-center">
 
     {{-- 3 · خارج الدوام: الشعار فقط --}}
-    <div x-show="!status.open" x-cloak class="fixed inset-0 z-30 bg-olive grid place-items-center p-20">
+    <div x-show="!status.open" x-cloak class="absolute inset-0 z-30 bg-olive grid place-items-center p-20">
         <img src="{{ asset('brand/logo-gold.svg') }}" alt="{{ setting('company_name') }}" class="w-[600px] max-w-full h-auto">
     </div>
 
     {{-- 1 · التسجيل --}}
-    <div x-show="step !== 'ticket'" class="relative w-full max-w-[820px] h-dvh flex flex-col bg-ivory text-olive overflow-hidden">
+    <div x-show="step !== 'ticket'" class="relative w-full max-w-[820px] h-full flex flex-col bg-ivory text-olive overflow-hidden">
         <header class="olive !bg-olive text-ivory px-6 sm:px-10 pt-[22px] pb-[18px] flex flex-col gap-[14px] shrink-0">
             <div class="flex items-center justify-between gap-4">
                 <img src="{{ asset('brand/logo-gold.svg') }}" alt="{{ setting('company_name') }}" class="h-[62px] w-auto">
@@ -191,7 +205,7 @@
     </div>
 
     {{-- 2 · التذكرة --}}
-    <section x-show="step === 'ticket'" x-cloak class="w-full max-w-[820px] h-dvh overflow-y-auto bg-olive text-ivory flex flex-col items-center px-8 sm:px-16 pt-14 pb-12 gap-7">
+    <section x-show="step === 'ticket'" x-cloak class="w-full max-w-[820px] h-full overflow-y-auto bg-olive text-ivory flex flex-col items-center px-8 sm:px-16 pt-14 pb-12 gap-7">
         <template x-if="result">
             <div class="contents">
                 <img src="{{ asset('brand/logo-gold.svg') }}" alt="{{ setting('company_name') }}" class="h-[72px] w-auto">
