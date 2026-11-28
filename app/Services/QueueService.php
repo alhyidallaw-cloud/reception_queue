@@ -809,7 +809,7 @@ class QueueService
     {
         $desk = $employee->workingDesk();
         if (! $desk) {
-            throw new QueueException(__('اختر رقم مكتبك أولًا قبل أخذ العملاء.'));
+            throw new QueueException(__('لم تحدد لك الإدارة مكتبًا بعد. تواصل مع مدير النظام.'));
         }
 
         return $desk;

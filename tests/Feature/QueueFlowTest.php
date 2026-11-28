@@ -140,15 +140,19 @@ class QueueFlowTest extends TestCase
         $this->assertSame('waiting', $second->fresh()->status->value);
     }
 
-    public function test_employee_without_a_desk_is_asked_to_choose_one(): void
+    public function test_employee_without_a_desk_cannot_take_customers_and_cannot_pick_one(): void
     {
         $employee = \App\Models\User::factory()->create(['desk_id' => null]);
         $this->registerAtKiosk();
 
         $this->actingAs($employee)->postJson('/staff/visits/'.Visit::sole()->id.'/take')
-            ->assertStatus(422)->assertJsonPath('message', 'اختر رقم مكتبك أولًا قبل أخذ العملاء.');
+            ->assertStatus(422)->assertJsonPath('message', 'لم تحدد لك الإدارة مكتبًا بعد. تواصل مع مدير النظام.');
 
-        $this->actingAs($employee)->post('/staff/desk', ['desk_id' => \App\Models\Desk::where('number', '2')->value('id')])->assertRedirect();
+        // الموظف لا يملك مسار اختيار المكتب بعد الآن؛ المكتب تحدده الإدارة
+        $this->actingAs($employee)->post('/staff/desk', ['desk_id' => \App\Models\Desk::where('number', '2')->value('id')])->assertNotFound();
+
+        // الإدارة تحدد المكتب فيعمل مباشرة
+        $employee->forceFill(['desk_id' => \App\Models\Desk::where('number', '2')->value('id')])->save();
         $this->actingAs($employee->fresh())->postJson('/staff/visits/'.Visit::sole()->id.'/take')->assertOk();
     }
 

@@ -22,18 +22,11 @@
         agentsByBank: @js($agentsByBank),
      })">
 
-    {{-- اختيار المكتب إن لم يُختر عند الدخول --}}
+    {{-- لم تحدد الإدارة مكتبًا لهذا الموظف --}}
     <template x-if="!state.desk">
-        <form method="POST" action="{{ route('staff.desk') }}" class="panel !border-gold bg-gold-soft p-4 mb-5 flex flex-wrap items-center gap-3">
-            @csrf
-            <p class="font-bold me-auto">{{ __('اختر رقم مكتبك قبل نداء العملاء، ليظهر للعميل على شاشة العرض.') }}</p>
-            <select name="desk_id" class="field !w-auto" required>
-                @foreach ($desks as $d)
-                    <option value="{{ $d->id }}">{{ __('مكتب :n', ['n' => $d->number]) }}</option>
-                @endforeach
-            </select>
-            <button class="btn btn-primary">{{ __('بدء العمل على هذا المكتب') }}</button>
-        </form>
+        <div class="panel !border-danger bg-danger-soft p-4 mb-5 flex flex-wrap items-center gap-3">
+            <p class="font-bold text-danger">{{ __('لم تحدد لك الإدارة مكتبًا بعد، فلا يمكنك نداء العملاء. تواصل مع مدير النظام.') }}</p>
+        </div>
     </template>
 
     {{-- أرقام اليوم --}}

@@ -7,7 +7,6 @@ use App\Enums\ClientSource;
 use App\Enums\CustomerType;
 use App\Enums\VisitStatus;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Bank;
 use App\Models\Desk;
 use App\Models\User;
@@ -22,7 +21,6 @@ class DashboardController extends Controller
     {
         return view('staff.dashboard', [
             'initial' => $this->buildState($request->user(), $queue),
-            'desks' => Desk::query()->active()->ordered()->get(),
             'banks' => Bank::query()->active()->ordered()->get(['id', 'name']),
             'agentsByBank' => \App\Models\BankAgent::query()->active()->ordered()->get(['id', 'bank_id', 'name'])
                 ->groupBy('bank_id')->map(fn ($g) => $g->map(fn ($a) => ['id' => (string) $a->id, 'name' => $a->name])->values()),
@@ -37,18 +35,6 @@ class DashboardController extends Controller
     public function state(Request $request, QueueService $queue)
     {
         return response()->json($this->buildState($request->user(), $queue))->header('Cache-Control', 'no-store');
-    }
-
-    public function setDesk(Request $request)
-    {
-        $data = $request->validate(['desk_id' => ['required', 'exists:desks,id']]);
-        $desk = Desk::query()->active()->findOrFail($data['desk_id']);
-
-        $user = $request->user();
-        $user->update(['current_desk_id' => $desk->id]);
-        AuditLog::record('staff.desk_selected', $user, __(':name يعمل على مكتب :desk', ['name' => $user->name, 'desk' => $desk->number]));
-
-        return back()->with('status', __('تم اختيار مكتب :desk', ['desk' => $desk->number]));
     }
 
     /** قائمة انتظار اليوم: كل أرقام اليوم بحالاتها، مع حذف من لم يكمل طلبه */

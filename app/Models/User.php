@@ -47,10 +47,10 @@ class User extends Authenticatable
         return $this->hasMany(Visit::class, 'employee_id');
     }
 
-    /** المكتب الفعلي اليوم: المختار عند بداية الدوام وإلا المكتب الافتراضي */
+    /** مكتب الموظف الذي تحدده الإدارة (لا يغيّره الموظف بنفسه) */
     public function workingDesk(): ?Desk
     {
-        return $this->currentDesk ?? $this->desk;
+        return $this->desk;
     }
 
     public function activeVisit(): ?Visit

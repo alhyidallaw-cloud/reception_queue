@@ -36,26 +36,23 @@
                 </div>
 
                 @php($desk = $user->workingDesk())
-                <form method="POST" action="{{ route('staff.desk') }}" x-data>
-                    @csrf
-                    <label for="desk-switch" class="sr-only">{{ __('مكتبي') }}</label>
-                    <select id="desk-switch" name="desk_id" class="dark-select font-semibold" @change="$el.form.submit()">
-                        @unless ($desk)
-                            <option value="">{{ __('اختر مكتبك') }}</option>
-                        @endunless
-                        @foreach (\App\Models\Desk::query()->active()->ordered()->get() as $d)
-                            <option value="{{ $d->id }}" @selected($desk?->id === $d->id)>{{ __('مكتبي :n', ['n' => $d->number]) }}</option>
-                        @endforeach
-                    </select>
-                </form>
+                <span class="hidden sm:inline-flex items-center gap-2 rounded-[10px] border border-[#4a524a] px-3 py-1.5 text-sm font-semibold text-ivory"
+                      title="{{ __('المكتب تحدده الإدارة') }}">
+                    @if ($desk)
+                        {{ __('مكتبي :n', ['n' => $desk->number]) }}
+                    @else
+                        <span class="text-[#e0b4a8]">{{ __('بلا مكتب') }}</span>
+                    @endif
+                </span>
 
-                <div class="flex items-center gap-2.5">
+                <a href="{{ route('staff.account') }}" class="flex items-center gap-2.5 rounded-[10px] px-1.5 py-1 hover:bg-white/5"
+                   @class(['bg-white/5' => request()->routeIs('staff.account')]) title="{{ __('حسابي') }}">
                     <span class="grid place-items-center size-9 rounded-full bg-gold text-olive font-bold" aria-hidden="true">{{ mb_substr($user->name, 0, 1) }}</span>
                     <div class="leading-tight hidden md:block">
                         <div class="text-sm font-bold text-ivory">{{ $user->name }}</div>
                         <div class="text-xs text-[#bfb8a8]">{{ $user->role->label() }}</div>
                     </div>
-                </div>
+                </a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="text-sm text-ivory border border-[#4a524a] hover:border-gold rounded-[10px] px-3 py-1.5">{{ __('خروج') }}</button>

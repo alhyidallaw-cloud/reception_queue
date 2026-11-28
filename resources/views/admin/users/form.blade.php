@@ -33,9 +33,9 @@
         </select>
     </div>
     <div>
-        <label for="desk_id" class="field-label">{{ __('المكتب الافتراضي') }}</label>
+        <label for="desk_id" class="field-label">{{ __('المكتب') }}</label>
         <select id="desk_id" name="desk_id" class="field">
-            <option value="">{{ __('يختاره عند بداية الدوام') }}</option>
+            <option value="">{{ __('بلا مكتب') }}</option>
             @foreach ($desks as $d)
                 <option value="{{ $d->id }}" @selected((string) old('desk_id', $user->desk_id) === (string) $d->id)>{{ __('مكتب :n', ['n' => $d->number]) }}</option>
             @endforeach

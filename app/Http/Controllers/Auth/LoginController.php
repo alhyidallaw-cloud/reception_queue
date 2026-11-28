@@ -34,7 +34,8 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
         $user = $request->user();
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        // المكتب تحدده الإدارة؛ يُثبّت عند الدخول ليُحتسب ضمن المكاتب العاملة
+        $user->forceFill(['last_login_at' => now(), 'current_desk_id' => $user->desk_id])->saveQuietly();
         AuditLog::record('auth.login', $user, __('تسجيل دخول :name', ['name' => $user->name]));
 
         return redirect()->intended(route('staff.dashboard'));

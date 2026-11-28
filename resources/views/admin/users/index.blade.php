@@ -15,12 +15,7 @@
                     <td class="font-semibold">{{ $u->name }}</td>
                     <td dir="ltr" class="text-start">{{ $u->username }}</td>
                     <td>{{ $u->role->label() }}</td>
-                    <td>
-                        {{ $u->desk ? __('مكتب :n', ['n' => $u->desk->number]) : '—' }}
-                        @if ($u->currentDesk && $u->currentDesk->isNot($u->desk))
-                            <span class="text-xs text-ink-faint">({{ __('يعمل الآن على :n', ['n' => $u->currentDesk->number]) }})</span>
-                        @endif
-                    </td>
+                    <td>{{ $u->desk ? __('مكتب :n', ['n' => $u->desk->number]) : '—' }}</td>
                     <td class="text-ink-soft text-sm">{{ $u->last_login_at?->diffForHumans() ?? '—' }}</td>
                     <td>{{ $u->is_active ? __('فعّال') : __('معطّل') }}</td>
                     <td><a href="{{ route('admin.users.edit', $u) }}" class="btn btn-quiet btn-sm">{{ __('تعديل') }}</a></td>

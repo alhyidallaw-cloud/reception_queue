@@ -17,7 +17,7 @@ class UserController extends Controller
     public function index()
     {
         return view('admin.users.index', [
-            'users' => User::query()->with('desk', 'currentDesk')->orderByDesc('is_active')->orderBy('name')->get(),
+            'users' => User::query()->with('desk')->orderByDesc('is_active')->orderBy('name')->get(),
         ]);
     }
 
@@ -79,6 +79,8 @@ class UserController extends Controller
 
         $data['is_active'] = $request->boolean('is_active');
         $data['username'] = strtolower($data['username']);
+        // المكتب الذي تحدده الإدارة يصبح مكتب عمله مباشرة
+        $data['current_desk_id'] = $data['desk_id'] ?? null;
 
         return $data;
     }

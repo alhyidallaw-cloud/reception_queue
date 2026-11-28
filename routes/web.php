@@ -46,7 +46,10 @@ Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'handle'])->
 Route::middleware(['auth', 'active'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('/', [Staff\DashboardController::class, 'index'])->name('dashboard');
     Route::get('state', [Staff\DashboardController::class, 'state'])->name('state');
-    Route::post('desk', [Staff\DashboardController::class, 'setDesk'])->name('desk');
+
+    // حساب الموظف: يغيّر بريده وكلمة مروره فقط
+    Route::get('account', [Staff\AccountController::class, 'edit'])->name('account');
+    Route::put('account', [Staff\AccountController::class, 'update'])->name('account.update');
 
     Route::controller(Staff\QueueActionController::class)->prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::post('take', 'take')->name('take');
