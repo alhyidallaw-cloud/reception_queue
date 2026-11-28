@@ -45,7 +45,7 @@
 
 @section('body')
 <div x-data="display({ feedUrl: @js(route('display.feed', $token)), version: @js($version), pollMs: {{ (int) config('qms.queue.poll_ms', 2500) }} })"
-     x-init="const fit = () => { const p = innerHeight > innerWidth; const vw = p ? innerHeight : innerWidth; const vh = p ? innerWidth : innerHeight; const s = Math.min(vw / 1920, vh / 1080); $refs.stage.style.transform = `translate(-50%, -50%) rotate(${p ? 90 : 0}deg) scale(${s})`; }; fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit)"
+     x-init="const fit = () => { const lv = innerWidth >= innerHeight; const angle = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : ((window.orientation || 0) + 360) % 360; const rot = lv ? (angle === 270 ? 180 : 0) : (angle === 180 ? -90 : 90); const odd = rot % 180 !== 0; const vw = odd ? innerHeight : innerWidth; const vh = odd ? innerWidth : innerHeight; const s = Math.min(vw / 1920, vh / 1080); $refs.stage.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${s})`; }; fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit)"
      class="fixed inset-0">
     <div x-ref="stage" class="stage olive" style="transform: translate(-50%, -50%)">
 

@@ -26,19 +26,6 @@
         .k-pop { animation: kpop 480ms cubic-bezier(.2,.9,.3,1.15) both; }
         @keyframes kpop { from { transform: translateY(16px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
         .k-qr svg { width: 100%; height: 100%; display: block; }
-
-        /* التصميم طولي: لو الجهاز اتمسك بالعرض، نلفّ الواجهة 90° لتبقى عمودية وتملأ الشاشة */
-        @media screen and (orientation: landscape) {
-            #kiosk-root {
-                position: fixed;
-                top: 0;
-                left: 100vw;
-                width: 100vh;
-                height: 100vw;
-                transform: rotate(90deg);
-                transform-origin: 0 0;
-            }
-        }
     </style>
 @endpush
 

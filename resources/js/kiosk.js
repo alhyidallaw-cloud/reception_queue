@@ -169,6 +169,35 @@ export default (config) => ({
             document.querySelectorAll('[data-clock]').forEach((el) => (el.dataset.clockLang = l));
             window.dispatchEvent(new Event('clock:tick'));
         });
+
+        // التصميم طولي: لو الجهاز بالعرض نلفّ الواجهة لتبقى عمودية ومعتدلة في أي اتجاه
+        this.fitOrientation();
+        ['resize', 'orientationchange'].forEach((e) => window.addEventListener(e, () => this.fitOrientation()));
+    },
+
+    /** يبقي الآيباد عموديًا دائمًا بلفّ الواجهة حسب زاوية الجهاز الفعلية */
+    fitOrientation() {
+        const el = this.$root;
+        const landscape = window.innerWidth >= window.innerHeight;
+        const angle = screen.orientation && typeof screen.orientation.angle === 'number'
+            ? screen.orientation.angle
+            : ((window.orientation || 0) + 360) % 360;
+        // الوضع عمودي أصلًا: بلا لفّ. بالعرض: نلفّ للجهة التي تجعلها معتدلة
+        const rot = landscape ? (angle === 90 ? -90 : 90) : 0;
+
+        if (rot === 0) {
+            el.style.cssText = '';
+            return;
+        }
+        Object.assign(el.style, {
+            position: 'fixed',
+            top: '50%',
+            left: '50%',
+            width: window.innerHeight + 'px',
+            height: window.innerWidth + 'px',
+            transformOrigin: 'center',
+            transform: `translate(-50%, -50%) rotate(${rot}deg)`,
+        });
     },
 
     t(key, ...args) {
