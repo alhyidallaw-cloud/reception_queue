@@ -54,7 +54,8 @@ class UserController extends Controller
 
         $before = $user->only(['name', 'username', 'role', 'desk_id', 'is_active']);
         $user->update($data);
-        $changes = collect($user->getChanges())->except(['updated_at', 'password', 'remember_token'])
+        // current_desk_id يتبع desk_id تلقائيًا فلا يُسجَّل كتغيير مستقل
+        $changes = collect($user->getChanges())->except(['updated_at', 'password', 'remember_token', 'current_desk_id'])
             ->map(fn ($v, $k) => [$before[$k] instanceof \BackedEnum ? $before[$k]->value : $before[$k], $v])->all();
         if (isset($data['password'])) {
             $changes['password'] = __('تم تغييرها');

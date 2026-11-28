@@ -125,6 +125,24 @@ class AdminTest extends TestCase
             ->assertSessionHasErrors('is_featured');
     }
 
+    public function test_admin_updates_an_employee_and_assigned_desk_becomes_the_working_desk(): void
+    {
+        $admin = $this->employee(1, Role::Admin);
+        $employee = \App\Models\User::factory()->create(['desk_id' => null, 'current_desk_id' => null]);
+        $deskTwo = \App\Models\Desk::where('number', '2')->value('id');
+
+        $this->actingAs($admin)->put("/admin/users/{$employee->id}", [
+            'name' => $employee->name, 'username' => $employee->username, 'role' => 'employee',
+            'desk_id' => $deskTwo, 'password' => 'brandNew123', 'is_active' => '1',
+        ])->assertRedirect('/admin/users')->assertSessionHasNoErrors();
+
+        $employee->refresh();
+        $this->assertSame($deskTwo, $employee->desk_id);
+        $this->assertSame($deskTwo, $employee->current_desk_id);
+        $this->assertSame($deskTwo, $employee->workingDesk()->id);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('brandNew123', $employee->password));
+    }
+
     public function test_admin_cannot_lock_themselves_out(): void
     {
         $admin = $this->employee(1, Role::Admin);
