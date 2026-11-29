@@ -1,98 +1,139 @@
 @extends('layouts.admin')
 @section('title', __('نظرة اليوم'))
 
-@php
-    use App\Support\Duration;
-    $t = $today['totals'];
-@endphp
+@push('head')
+<style>
+    .ov-live-badge { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; padding: .3rem .75rem; border-radius: 999px; background: var(--color-ok-soft); color: var(--color-ok); }
+    .ov-live-badge[data-state="offline"] { background: var(--color-danger-soft); color: var(--color-danger); }
+    .ov-dot { width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; animation: ov-pulse 1.8s infinite; }
+    .ov-live-badge[data-state="offline"] .ov-dot { animation: none; }
+    @keyframes ov-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); } 70% { box-shadow: 0 0 0 .5rem transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+    @media (prefers-reduced-motion: reduce) { .ov-dot { animation: none; } }
+    .ov-alert { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: 12px; border: 1px solid; }
+    .ov-alert-danger { background: var(--color-danger-soft); color: var(--color-danger); border-color: color-mix(in oklab, var(--color-danger) 30%, transparent); }
+    .ov-alert-warn { background: var(--color-warn-soft); color: var(--color-warn); border-color: color-mix(in oklab, var(--color-warn) 30%, transparent); }
+    .ov-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+    .ov-kpi { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; padding: 1rem 1.1rem; border-top-width: 4px; }
+    .ov-kpi-danger { border-top-color: var(--color-danger); }
+    .ov-kpi-gold { border-top-color: var(--color-gold); }
+    .ov-row { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--color-line-soft); }
+    .ov-row:last-child { border-bottom: 0; }
+    .ov-bar { height: 6px; border-radius: 99px; background: var(--color-line-soft); overflow: hidden; }
+    .ov-bar > i { display: block; height: 100%; border-radius: 99px; }
+    .ov-desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
+    .ov-desk { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .6rem; }
+    .ov-desk-num { width: 2.5rem; height: 2.5rem; border-radius: 10px; background: var(--color-shade); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; }
+    .ov-desk-body { background: var(--color-paper); border-radius: 10px; padding: .55rem .75rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .875rem; }
+    .ov-free { background: var(--color-ok-soft); color: var(--color-ok); }
+    .ov-idle { background: var(--color-shade); color: var(--color-ink-faint); }
+    .ov-stack { display: flex; height: 10px; border-radius: 99px; overflow: hidden; gap: 2px; background: var(--color-line-soft); }
+    .ov-tick { font-variant-numeric: tabular-nums; }
+</style>
+@endpush
 
 @section('admin')
 <x-page-header :title="__('نظرة اليوم')" :subtitle="now()->translatedFormat('l j F Y')">
+    <span class="ov-live-badge" id="ov-badge" data-state="live" role="status" aria-live="polite">
+        <span class="ov-dot" aria-hidden="true"></span>
+        <span id="ov-badge-text">{{ __('مباشر') }}</span>
+    </span>
+    <a href="{{ route('staff.dashboard') }}" class="btn btn-quiet">{{ __('قائمة الانتظار') }}</a>
     <a href="{{ route('admin.reports') }}" class="btn btn-quiet">{{ __('التقارير التفصيلية') }}</a>
 </x-page-header>
 
-@if ($waFailed)
-    <a href="{{ route('admin.whatsapp', ['status' => 'failed']) }}" class="flash flash-error block mb-6 hover:underline">
-        {{ __('تعذر إرسال :n رسالة واتساب خلال آخر 7 أيام. راجع سجل الرسائل لإعادة الإرسال.', ['n' => $waFailed]) }}
-    </a>
-@endif
-
-<dl class="grid grid-cols-2 lg:grid-cols-5 gap-px bg-line border border-line rounded-xl overflow-hidden mb-6">
-    @foreach ([
-        [__('في الانتظار الآن'), $waiting->count()],
-        [__('مع الموظفين الآن'), $active->count()],
-        [__('عملاء اليوم'), $t['visits']],
-        [__('متوسط الانتظار اليوم'), Duration::human($t['avg_wait'])],
-        [__('متوسط الخدمة اليوم'), Duration::human($t['avg_service'])],
-    ] as [$label, $value])
-        <div class="bg-surface px-5 py-4">
-            <dt class="text-sm text-ink-faint">{{ $label }}</dt>
-            <dd class="font-semibold text-[1.65rem] leading-tight mt-1">{{ $value }}</dd>
-        </div>
-    @endforeach
-</dl>
-
-<div class="grid xl:grid-cols-3 gap-6">
-    <section class="panel xl:col-span-2 min-w-0">
-        <h2 class="px-5 py-3.5 border-b border-line font-semibold">{{ __('المكاتب الآن') }}</h2>
-        <table class="data-table">
-            <thead><tr><th>{{ __('المكتب') }}</th><th>{{ __('الموظف') }}</th><th>{{ __('العميل') }}</th><th>{{ __('الحالة') }}</th><th>{{ __('منذ') }}</th></tr></thead>
-            <tbody>
-                @forelse ($active->sortBy(fn ($v) => $v->desk?->number, SORT_NATURAL) as $v)
-                    <tr>
-                        <td class="font-display font-bold ltr-nums text-start">{{ $v->desk?->number }}</td>
-                        <td>{{ $v->employee?->name }}</td>
-                        <td><span class="inline-flex items-baseline gap-2"><span class="ticket-code {{ $v->customer_type->value === 'buyer' ? 'text-buyer' : 'text-seller' }}">{{ $v->ticket?->ticket_no }}</span>{{ $v->customer->name }}</span></td>
-                        <td><x-status-pill :status="$v->status" /></td>
-                        <td class="text-ink-soft">{{ Duration::human((int) $v->called_at?->diffInSeconds(now())) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-ink-faint py-8">{{ __('لا يخدم أي موظف عميلًا حضوريًا الآن.') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-
-        <h2 class="px-5 py-3.5 border-y border-line font-semibold mt-2">{{ __('قائمة الانتظار') }}</h2>
-        <table class="data-table">
-            <thead><tr><th>{{ __('الرقم') }}</th><th>{{ __('العميل') }}</th><th>{{ __('النوع') }}</th><th>{{ __('مدة الانتظار') }}</th></tr></thead>
-            <tbody>
-                @forelse ($waiting as $v)
-                    <tr>
-                        <td><span class="ticket-code {{ $v->customer_type->value === 'buyer' ? 'text-buyer' : 'text-seller' }}">{{ $v->ticket->ticket_no }}</span></td>
-                        <td>{{ $v->customer->name }}</td>
-                        <td><x-type-tag :type="$v->customer_type" /></td>
-                        <td>{{ Duration::human((int) $v->ticket->issued_at->diffInSeconds(now())) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4" class="text-center text-ink-faint py-8">{{ __('لا يوجد عملاء في الانتظار.') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
-
-    <div class="space-y-6">
-        <section class="panel">
-            <h2 class="px-5 py-3.5 border-b border-line font-semibold">{{ __('آخر النداءات على الشاشة') }}</h2>
-            <ul class="px-5 py-2 divide-y divide-line-soft">
-                @forelse ($calls as $c)
-                    <li class="flex items-center justify-between py-2.5">
-                        <span><span class="ticket-code text-lg">{{ $c->ticket_no }}</span> <span class="text-ink-faint text-sm">{{ __('مكتب :n', ['n' => $c->desk_label]) }}</span></span>
-                        <span class="text-ink-faint text-sm ltr-nums">{{ $c->created_at->format('H:i') }}</span>
-                    </li>
-                @empty
-                    <li class="py-6 text-center text-ink-faint">{{ __('لا توجد نداءات اليوم.') }}</li>
-                @endforelse
-            </ul>
-        </section>
-
-        <section class="panel p-5 text-sm space-y-2">
-            <h2 class="font-semibold mb-2">{{ __('اليوم حسب النوع') }}</h2>
-            <p class="flex justify-between"><span>{{ __('مشتري') }}</span><b class="ltr-nums">{{ $t['buyers'] }}</b></p>
-            <p class="flex justify-between"><span>{{ __('بائع') }}</span><b class="ltr-nums">{{ $t['sellers'] }}</b></p>
-            <p class="flex justify-between"><span>{{ __('حضوري') }}</span><b class="ltr-nums">{{ $t['in_person'] }}</b></p>
-            <p class="flex justify-between"><span>{{ __('عن بُعد') }}</span><b class="ltr-nums">{{ $t['remote'] }}</b></p>
-            <p class="flex justify-between"><span>{{ __('لم يحضر') }}</span><b class="ltr-nums">{{ $t['no_show'] }}</b></p>
-        </section>
-    </div>
+<div id="ov-live">
+    @include('admin.partials.overview-live')
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    const POLL_MS = 10000;
+    const root = document.getElementById('ov-live');
+    const badge = document.getElementById('ov-badge');
+    const badgeText = document.getElementById('ov-badge-text');
+    let lastOk = Date.now();
+    let busy = false;
+
+    const ar = (n) => String(n);
+    function minutesWord(m) {
+        if (m === 1) return 'دقيقة';
+        if (m === 2) return 'دقيقتان';
+        if (m >= 3 && m <= 10) return ar(m) + ' دقائق';
+        return ar(m) + ' دقيقة';
+    }
+    function human(sec) {
+        if (sec < 60) return 'أقل من دقيقة';
+        const m = Math.floor(sec / 60), h = Math.floor(m / 60), r = m % 60;
+        if (!h) return minutesWord(m);
+        const hw = h === 1 ? 'ساعة' : (h === 2 ? 'ساعتان' : ar(h) + ' ساعات');
+        return r ? hw + ' و ' + minutesWord(r) : hw;
+    }
+    function clock(sec) {
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        const pad = (x) => String(x).padStart(2, '0');
+        return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+    }
+
+    // فرق ساعة الجهاز عن ساعة الخادم حتى لا تنحرف العدادات
+    let skew = 0;
+    function readSkew() {
+        const el = root.querySelector('[data-server-now]');
+        if (el) skew = new Date(el.dataset.serverNow).getTime() - Date.now();
+    }
+
+    function tick() {
+        const now = Date.now() + skew;
+        root.querySelectorAll('[data-since]').forEach((el) => {
+            const sec = Math.max(0, Math.floor((now - new Date(el.dataset.since).getTime()) / 1000));
+            el.textContent = el.dataset.fmt === 'clock' ? clock(sec) : human(sec);
+            const late = Number(el.dataset.late || 0);
+            if (late) {
+                const m = sec / 60;
+                el.classList.toggle('wait-late', m > late);
+                el.classList.toggle('wait-mid', m >= 10 && m <= late);
+                el.classList.toggle('wait-ok', m < 10);
+            }
+            const bar = el.dataset.bar && document.getElementById(el.dataset.bar);
+            if (bar && late) {
+                const pct = Math.min(100, (sec / 60) / late * 100);
+                bar.style.width = pct + '%';
+                bar.style.background = sec / 60 > late ? 'var(--color-danger)' : (sec / 60 >= 10 ? 'var(--color-warn)' : 'var(--color-ok)');
+            }
+        });
+        const ago = Math.floor((Date.now() - lastOk) / 1000);
+        if (badge.dataset.state === 'live') {
+            badgeText.textContent = ago < 3 ? 'مباشر · محدّث الآن' : 'مباشر · قبل ' + ago + ' ث';
+        }
+    }
+
+    async function refresh() {
+        if (busy || document.hidden) return;
+        busy = true;
+        try {
+            const url = new URL(location.href);
+            url.searchParams.set('partial', '1');
+            const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' });
+            if (res.redirected || !res.ok) throw new Error('bad response');
+            root.innerHTML = await res.text();
+            readSkew();
+            lastOk = Date.now();
+            badge.dataset.state = 'live';
+            tick();
+        } catch (e) {
+            badge.dataset.state = 'offline';
+            badgeText.textContent = 'انقطع الاتصال… جارٍ إعادة المحاولة';
+        } finally {
+            busy = false;
+        }
+    }
+
+    readSkew();
+    tick();
+    setInterval(tick, 1000);
+    setInterval(refresh, POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();
+</script>
+@endpush
