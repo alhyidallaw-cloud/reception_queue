@@ -6,6 +6,7 @@ use App\Enums\ClientSource;
 use App\Enums\CustomerType;
 use App\Enums\ViaDetail;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Rules\Mobile;
@@ -66,6 +67,33 @@ class CustomerController extends Controller
             'sources' => ClientSource::options(),
             'types' => CustomerType::options(),
         ]);
+    }
+
+    /**
+     * حفظ عميل في قاعدة العملاء فقط (مثلًا عميل تواصل خارج الدوام):
+     * بلا زيارة ولا تذكرة ولا نداء، ولا تُرسل له أي رسالة واتساب.
+     */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'mobile' => ['required', 'string', 'max:20', new Mobile],
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $data['mobile'] = Phone::normalize($data['mobile']);
+        $data['name'] = trim(preg_replace('/\s+/u', ' ', $data['name']));
+
+        if ($existing = $this->customers->findByMobile($data['mobile'])) {
+            return redirect()->route('staff.customers.show', $existing)
+                ->with('status', __('الرقم مسجّل مسبقًا باسم :name. لم يُضف سجل جديد.', ['name' => $existing->name]));
+        }
+
+        $customer = Customer::create($data + ['created_by' => $request->user()->id]);
+        AuditLog::record('customer.created', $customer, __('إضافة عميل بدون زيارة: :name', ['name' => $customer->name]));
+
+        return redirect()->route('staff.customers.show', $customer)
+            ->with('status', __('حُفظ :name في قاعدة العملاء بدون زيارة ولا رسائل.', ['name' => $customer->name]));
     }
 
     public function update(Request $request, Customer $customer)
