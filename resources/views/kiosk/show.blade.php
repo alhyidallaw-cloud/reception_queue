@@ -98,7 +98,7 @@
 
                 <div x-show="form.via === 'bank'" x-cloak class="flex flex-col gap-[10px] pt-1">
                     <div class="k-sub" x-text="t('chooseBank')"></div>
-                    <div class="grid gap-[10px]" :style="`grid-template-columns: repeat(${bankTiles.length}, minmax(0, 1fr))`" role="radiogroup" :aria-label="t('chooseBank')">
+                    <div class="grid gap-[10px]" :style="`grid-template-columns: repeat(${bankTiles.length <= 4 ? bankTiles.length : Math.ceil(bankTiles.length / 2)}, minmax(0, 1fr))`" role="radiogroup" :aria-label="t('chooseBank')">
                         <template x-for="b in bankTiles" :key="b.id">
                             <button type="button" role="radio" class="k-bank" :aria-checked="!b.plus && String(form.bank_id) === String(b.id)" @click="tapTile(b)">
                                 <span class="k-mark" :class="b.plus && '!bg-[#8C8476] !text-white'" x-text="b.plus ? '+' : mark(b.name)"></span>
@@ -231,14 +231,6 @@
                                 <span x-show="!result.whatsapp" x-text="t('followTextNoWa')"></span>
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <div class="w-full flex items-center gap-[14px] bg-ivory/[.06] border border-gold/35 rounded-[20px] px-[22px] py-[18px]">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="text-gold shrink-0" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 14h6M9 17h4"/></svg>
-                    <div class="text-[16px] leading-relaxed">
-                        <span x-text="t('bring')"></span>
-                        <template x-for="(d, i) in docs" :key="d"><span><span x-show="i > 0" x-text="t('and')"></span><b x-text="d"></b></span></template>.
                     </div>
                 </div>
 
