@@ -43,8 +43,93 @@
     </style>
 @endpush
 
+@push('head')
+    {{-- نداء بصوت بشري مسجّل (يوسف) بدل نطق الجهاز: مقاطع في public/sounds/yousef تُركّب حسب الرقم والمكتب.
+         إذا تعذّر تحميل المقاطع لأي سبب يرجع النداء تلقائيًا لنطق الجهاز القديم. --}}
+    <script>
+    window.voicePack = function (obj) {
+        try {
+            const BASE = @js(asset('sounds/yousef')) + '/';
+            const PREFIX = { [@js(mb_strtoupper((string) setting('ticket_prefix_buyer', 'M')))]: 'type_buyer', [@js(mb_strtoupper((string) setting('ticket_prefix_seller', 'S')))]: 'type_seller' };
+            const raw = {};
+            const decoded = {};
+            const names = ['phrase_customer', 'phrase_customers', 'phrase_go_to_desk', 'type_buyer', 'type_seller', 'and'];
+            for (let i = 1; i <= 19; i++) names.push('num_' + i);
+            for (let i = 20; i <= 90; i += 10) names.push('num_' + i);
+            for (let i = 100; i <= 900; i += 100) names.push('num_' + i);
+            names.forEach((n) => { raw[n] = fetch(BASE + n + '.wav').then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }); raw[n].catch(() => {}); });
+
+            const numberClips = (n) => {
+                if (!Number.isInteger(n) || n < 1 || n > 999) return null;
+                const out = [];
+                const h = Math.floor(n / 100) * 100, rest = n % 100;
+                if (h) out.push('num_' + h);
+                if (rest) {
+                    if (h) out.push('and');
+                    if (rest < 20) out.push('num_' + rest);
+                    else { const u = rest % 10, t = rest - u; if (u) out.push('num_' + u, 'and'); out.push('num_' + t); }
+                }
+                return out;
+            };
+            const ticketClips = (ticket) => {
+                const m = /^([A-Za-z]*)-?\s*(\d+)$/.exec(String(ticket || '').trim());
+                if (!m) return null;
+                const num = numberClips(parseInt(m[2], 10));
+                if (!num) return null;
+                const type = PREFIX[(m[1] || '').toUpperCase()];
+                return type ? [type, ...num] : num;
+            };
+            const buildSequence = (call) => {
+                const tickets = call.tickets || [];
+                const desk = numberClips(parseInt(String(call.desk || '').replace(/[^\d]/g, ''), 10));
+                if (!tickets.length || !desk) return null;
+                const seq = [tickets.length > 1 ? 'phrase_customers' : 'phrase_customer'];
+                for (let i = 0; i < tickets.length; i++) {
+                    const c = ticketClips(tickets[i]);
+                    if (!c) return null;
+                    if (i) seq.push('and');
+                    seq.push(...c);
+                }
+                seq.push('phrase_go_to_desk', ...desk);
+                return seq;
+            };
+            const decode = async (ctx, n) => {
+                if (!decoded[n]) decoded[n] = raw[n].then((b) => ctx.decodeAudioData(b.slice(0)));
+                return decoded[n];
+            };
+
+            const originalSpeak = obj.speak;
+            obj.speak = async function (call) {
+                const seq = buildSequence(call || {});
+                try {
+                    if (!seq) throw new Error('unsupported call');
+                    this.audio = this.audio || new (window.AudioContext || window.webkitAudioContext)();
+                    const ctx = this.audio;
+                    if (ctx.state === 'suspended') await ctx.resume();
+                    const buffers = await Promise.all(seq.map((n) => decode(ctx, n)));
+                    const gain = ctx.createGain();
+                    gain.gain.value = Math.min(1, (this.data?.volume ?? 80) / 100);
+                    gain.connect(ctx.destination);
+                    let t = ctx.currentTime + 0.05;
+                    buffers.forEach((buf) => {
+                        const src = ctx.createBufferSource();
+                        src.buffer = buf;
+                        src.connect(gain);
+                        src.start(t);
+                        t += buf.duration + 0.06;
+                    });
+                } catch (e) {
+                    if (originalSpeak) originalSpeak.call(this, call);
+                }
+            };
+        } catch (e) {}
+        return obj;
+    };
+    </script>
+@endpush
+
 @section('body')
-<div x-data="display({ feedUrl: @js(route('display.feed', $token)), version: @js($version), pollMs: {{ (int) config('qms.queue.poll_ms', 2500) }} })"
+<div x-data="voicePack(display({ feedUrl: @js(route('display.feed', $token)), version: @js($version), pollMs: {{ (int) config('qms.queue.poll_ms', 2500) }} }))"
      x-init="const fit = () => { const lv = innerWidth >= innerHeight; const angle = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : ((window.orientation || 0) + 360) % 360; const rot = lv ? (angle === 270 ? 180 : 0) : (angle === 180 ? -90 : 90); const odd = rot % 180 !== 0; const vw = odd ? innerHeight : innerWidth; const vh = odd ? innerWidth : innerHeight; const s = Math.min(vw / 1920, vh / 1080); $refs.stage.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${s})`; }; fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit)"
      class="fixed inset-0">
     <div x-ref="stage" class="stage olive" style="transform: translate(-50%, -50%)">
