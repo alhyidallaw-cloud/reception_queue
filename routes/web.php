@@ -52,6 +52,9 @@ Route::middleware(['auth', 'active'])->prefix('staff')->name('staff.')->group(fu
     Route::get('account', [Staff\AccountController::class, 'edit'])->name('account');
     Route::put('account', [Staff\AccountController::class, 'update'])->name('account.update');
 
+    // مدير النظام يختار المكتب الذي يعمل عليه الآن (ينادي ويخدم من أي مكتب)
+    Route::post('desk', [Staff\AccountController::class, 'switchDesk'])->middleware('role:admin')->name('desk.switch');
+
     Route::controller(Staff\QueueActionController::class)->prefix('visits/{visit}')->name('visits.')->group(function () {
         Route::post('take', 'take')->name('take');
         Route::post('recall', 'recall')->name('recall');
@@ -71,6 +74,7 @@ Route::middleware(['auth', 'active'])->prefix('staff')->name('staff.')->group(fu
     Route::get('lookup', [Staff\CustomerController::class, 'lookup'])->name('lookup');
     Route::post('remote', [Staff\CustomerController::class, 'storeRemote'])->name('remote.store');
     Route::get('customers', [Staff\CustomerController::class, 'index'])->name('customers.index');
+    Route::post('customers', [Staff\CustomerController::class, 'store'])->name('customers.store');
     Route::get('customers/{customer}', [Staff\CustomerController::class, 'show'])->name('customers.show');
     Route::put('customers/{customer}', [Staff\CustomerController::class, 'update'])->name('customers.update');
     Route::get('today', [Staff\DashboardController::class, 'today'])->name('today');
