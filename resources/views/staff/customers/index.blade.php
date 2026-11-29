@@ -3,8 +3,36 @@
 
 @section('content')
 <x-page-header :title="__('البحث عن عميل')" :subtitle="__('رقم الجوال هو المفتاح الأساسي لكل عميل. ابحث قبل الإضافة لتجنب تكرار السجل.')">
+    <button type="button" class="btn btn-quiet" x-data @click="document.getElementById('save-only').open = true; document.getElementById('so-mobile').focus()">{{ __('حفظ عميل بدون زيارة') }}</button>
     <button type="button" class="btn btn-primary" x-data @click="$dispatch('open-remote')">{{ __('إضافة عميل عن بُعد') }}</button>
 </x-page-header>
+
+{{-- حفظ عميل في القاعدة فقط: لا يدخل الطابور ولا تُرسل له رسائل (مثل عميل تواصل بالليل) --}}
+<details id="save-only" class="panel p-5 mb-6 max-w-2xl" @if ($errors->hasAny(['mobile', 'name', 'notes'])) open @endif>
+    <summary class="font-semibold cursor-pointer">{{ __('حفظ عميل بدون زيارة (بدون طابور ولا رسائل)') }}</summary>
+    <p class="text-sm text-ink-soft mt-2">{{ __('يُحفظ الاسم والجوال في قاعدة العملاء فقط. لا تُنشأ له تذكرة، ولا يظهر في قائمة الانتظار، ولا تُرسل له أي رسالة. إذا حضر لاحقًا يُسجَّل بنفس الرقم ويرتبط بنفس السجل.') }}</p>
+    <form method="POST" action="{{ route('staff.customers.store') }}" class="grid md:grid-cols-2 gap-4 mt-4">
+        @csrf
+        <div>
+            <label for="so-mobile" class="field-label">{{ __('رقم الجوال') }}</label>
+            <input id="so-mobile" name="mobile" value="{{ old('mobile', $newMobile ? $q : '') }}" class="field ltr-nums" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX" required>
+            @error('mobile')<p class="field-error">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="so-name" class="field-label">{{ __('الاسم') }}</label>
+            <input id="so-name" name="name" value="{{ old('name') }}" class="field" required maxlength="100">
+            @error('name')<p class="field-error">{{ $message }}</p>@enderror
+        </div>
+        <div class="md:col-span-2">
+            <label for="so-notes" class="field-label">{{ __('ملاحظات (اختياري)') }}</label>
+            <textarea id="so-notes" name="notes" rows="2" class="field" maxlength="2000" placeholder="{{ __('مثال: تواصل بالليل، يرغب بالبيع عن طريق بنك الجزيرة') }}">{{ old('notes') }}</textarea>
+            @error('notes')<p class="field-error">{{ $message }}</p>@enderror
+        </div>
+        <div class="md:col-span-2">
+            <button class="btn btn-primary">{{ __('حفظ العميل') }}</button>
+        </div>
+    </form>
+</details>
 
 <form class="flex gap-2 max-w-xl mb-6" role="search">
     <label for="q" class="sr-only">{{ __('رقم الجوال أو الاسم') }}</label>
