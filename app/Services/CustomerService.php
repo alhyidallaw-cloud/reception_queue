@@ -30,7 +30,9 @@ class CustomerService
         $query = Customer::query();
 
         if (! $user->isManager() && setting('employee_search_scope') === 'own') {
-            $query->whereHas('visits', fn ($q) => $q->where(fn ($w) => $w->where('employee_id', $user->id)->orWhere('created_by', $user->id)));
+            $query->where(fn ($c) => $c
+                ->whereHas('visits', fn ($q) => $q->where(fn ($w) => $w->where('employee_id', $user->id)->orWhere('created_by', $user->id)))
+                ->orWhere('customers.created_by', $user->id));
         }
 
         return $query;
