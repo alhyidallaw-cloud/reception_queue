@@ -36,6 +36,21 @@
                 </div>
 
                 @php($desk = $user->workingDesk())
+                @if ($user->isAdmin())
+                    {{-- مدير النظام يختار مكتبه بنفسه ليقدر ينادي من أي مكتب --}}
+                    <form method="POST" action="{{ route('staff.desk.switch') }}" class="hidden sm:block">
+                        @csrf
+                        <label for="admin-desk" class="sr-only">{{ __('المكتب الذي تعمل عليه') }}</label>
+                        <select id="admin-desk" name="desk_id" onchange="this.form.submit()"
+                                class="rounded-[10px] border border-[#4a524a] px-3 py-1.5 text-sm font-semibold text-ivory cursor-pointer" style="background: transparent"
+                                title="{{ __('اختر المكتب الذي تنادي منه') }}">
+                            <option value="" class="text-ink" @selected(! $desk)>{{ __('بلا مكتب') }}</option>
+                            @foreach (\App\Models\Desk::query()->active()->ordered()->get(['id', 'number']) as $d)
+                                <option value="{{ $d->id }}" class="text-ink" @selected($desk?->id === $d->id)>{{ __('مكتبي :n', ['n' => $d->number]) }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @else
                 <span class="hidden sm:inline-flex items-center gap-2 rounded-[10px] border border-[#4a524a] px-3 py-1.5 text-sm font-semibold text-ivory"
                       title="{{ __('المكتب تحدده الإدارة') }}">
                     @if ($desk)
@@ -44,6 +59,7 @@
                         <span class="text-[#e0b4a8]">{{ __('بلا مكتب') }}</span>
                     @endif
                 </span>
+                @endif
 
                 <a href="{{ route('staff.account') }}" class="flex items-center gap-2.5 rounded-[10px] px-1.5 py-1 hover:bg-white/5"
                    @class(['bg-white/5' => request()->routeIs('staff.account')]) title="{{ __('حسابي') }}">
